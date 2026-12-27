@@ -139,6 +139,33 @@ class ExpressionEditing(unittest.TestCase):
         self.enter('12+34'); self.key('='); self.assertEqual(self.page.locator('#result').inner_text(),'46')
         self.key('×'); self.key('2'); self.key('='); self.assertEqual(self.page.locator('#result').inner_text(),'92')
 
+    def assert_result_visible(self):
+        result=self.page.locator('#result')
+        dimensions=result.evaluate("""e => ({overflow:getComputedStyle(e).textOverflow,
+            width:e.clientWidth,scrollWidth:e.scrollWidth,height:e.clientHeight,scrollHeight:e.scrollHeight})""")
+        self.assertNotEqual(dimensions['overflow'],'ellipsis')
+        self.assertLessEqual(dimensions['scrollWidth'],dimensions['width']+1)
+        self.assertLessEqual(dimensions['scrollHeight'],dimensions['height']+1)
+
+    def test_scientific_result_shows_mantissa_and_exponent_after_equals(self):
+        self.page.set_viewport_size({'width':360,'height':800})
+        self.page.locator('#expr').focus()
+        self.page.keyboard.type('387420489^9')
+        self.key('=')
+        self.assertEqual(self.page.locator('#result').inner_text(),'1.9662705048×10⁷⁷')
+        self.assert_result_visible()
+        self.page.locator('#result').click()
+        self.assertEqual(self.page.evaluate('window.testClipboard'),'1.9662705048×10^77')
+
+    def test_very_long_result_wraps_at_readable_size(self):
+        self.page.set_viewport_size({'width':320,'height':640})
+        self.page.locator('#expr').focus()
+        self.page.keyboard.type('1.23456789012345+9.87654321098765i')
+        self.key('=')
+        self.assertEqual(self.page.locator('#result').inner_text().replace('\n',''),'1.23456789012345+9.87654321098765i')
+        self.assert_result_visible()
+        self.assertGreaterEqual(self.page.locator('#result').evaluate('e=>parseFloat(getComputedStyle(e).fontSize)'),20)
+
     def test_narrow_toolbar_does_not_overflow(self):
         self.page.set_viewport_size({'width':320,'height':640})
         right=self.page.locator('#curRight').bounding_box()

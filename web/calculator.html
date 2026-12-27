@@ -114,9 +114,10 @@ button.badge:hover{background:color-mix(in srgb,var(--on) 8%,transparent)}
 .larg{display:inline-flex;align-items:center;min-width:.6em;min-height:1em}
 .boxes .rbody:not(:has(.ch)),.boxes .ridx:not(:has(.ch)),.boxes .lsub:not(:has(.ch)),.boxes .larg:not(:has(.ch)),.boxes .clo:not(:has(.ch)),.boxes .cup:not(:has(.ch)){outline:1.5px dashed color-mix(in srgb,currentColor 45%,transparent);outline-offset:-2px;border-radius:4px}
 .expr:focus-visible{box-shadow:inset 0 -2px 0 var(--focus)}
-.result{display:block;min-height:1.3em;font-size:26px;line-height:1.3;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+.result{display:block;flex:none;min-width:0;min-height:1.3em;max-height:min(5.2em,40vh);font-size:26px;line-height:1.3;text-align:right;
+  white-space:normal;overflow-wrap:anywhere;overflow:auto;overscroll-behavior:contain;
   color:var(--muted);font-variant-numeric:tabular-nums;cursor:pointer;padding:0 2px;border-radius:12px;
-  transition:font-size .28s cubic-bezier(.2,0,0,1),color .28s}
+  transition:color .28s}
 .result:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .done .expr{color:var(--muted)}
 .done .result{color:var(--on);animation:rise .32s cubic-bezier(.2,0,0,1)}
@@ -1815,6 +1816,21 @@ function fitSize(text,max,min,width){
   cv.font=`400 ${max}px ${FONT}`;const w=cv.measureText(text).width+4;
   return w<=width?max:Math.max(min,Math.floor(max*width/w));
 }
+// Measure the actual output, not estimated canvas glyph widths. If the result
+// will not fit at a readable size, wrap it instead of hiding any digits.
+function fitResult(max,min){
+  resEl.style.whiteSpace='nowrap';
+  const size=n=>{resEl.style.fontSize=n+'px';return resEl.scrollWidth<=resEl.clientWidth};
+  if(!size(max)){
+    if(!size(min))resEl.style.whiteSpace='normal';
+    else{
+      let lo=min,hi=max;
+      while(hi-lo>1){const mid=Math.floor((lo+hi)/2);if(size(mid))lo=mid;else hi=mid}
+      size(lo);
+    }
+  }
+  resEl.scrollTop=0;resEl.scrollLeft=0;
+}
 const ANGLE_BADGE={deg:'ГРАДУСЫ',rad:'РАДИАНЫ',grad:'ГРАДЫ'};
 const NOT_BADGE={fix:'ФИКС',sci:'НАУЧ',eng:'ИНЖ'};
 const esc=c=>c==='<'?'&lt;':c==='>'?'&gt;':c==='&'?'&amp;':c;
@@ -1867,10 +1883,10 @@ function render(){
   const big=Math.round(Math.min(wide?68:52,Math.max(30,h*0.34))),small=Math.round(big*0.52);
   if(S.done){
     exprEl.style.fontSize=fitSize(measureText(S.expr),small,14,w)+'px';
-    resEl.style.fontSize=fitSize(pv,big,20,w)+'px';
+    fitResult(big,20);
   }else{
     exprEl.style.fontSize=fitSize(measureText(S.expr),big,26,w)+'px';
-    resEl.style.fontSize=fitSize(pv,small,14,w)+'px';
+    fitResult(small,14);
   }
   if(!S.done)revealCaret(exprEl);else exprEl.scrollLeft=exprEl.scrollWidth;updateEditMenu();
 }
