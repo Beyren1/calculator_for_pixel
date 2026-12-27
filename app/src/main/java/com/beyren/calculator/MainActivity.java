@@ -247,6 +247,23 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> startPhoto(source));
         }
 
+        /** Read text only on an explicit press of the calculator's Paste button. */
+        @JavascriptInterface
+        public void pasteText(int requestId) {
+            runOnUiThread(() -> {
+                String text = "";
+                try {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    ClipData clip = cm != null ? cm.getPrimaryClip() : null;
+                    if (clip != null && clip.getItemCount() > 0) {
+                        CharSequence value = clip.getItemAt(0).getText();
+                        if (value != null) text = value.subSequence(0, Math.min(value.length(), 4096)).toString();
+                    }
+                } catch (Exception ignored) { }
+                web.evaluateJavascript("window.onPasteText&&onPasteText(" + requestId + "," + JSONObject.quote(text) + ")", null);
+            });
+        }
+
         @JavascriptInterface
         public void copy(String text) {
             runOnUiThread(() -> {

@@ -67,10 +67,20 @@ button.badge:hover{background:color-mix(in srgb,var(--on) 8%,transparent)}
 .badge:focus-visible{outline:2px solid var(--focus)}
 .expr{width:100%;border:0;background:transparent;color:var(--on);font:inherit;font-size:44px;line-height:1.25;text-align:right;padding:0 2px;
   caret-color:var(--eq);font-variant-numeric:tabular-nums;outline:none;transition:font-size .28s cubic-bezier(.2,0,0,1),color .28s}
-.expr{white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-height:1.3em;cursor:text;display:flex;align-items:center;justify-content:flex-end}
+.expr{white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-height:1.3em;cursor:text;display:flex;align-items:center;justify-content:flex-start;touch-action:pan-y;user-select:none;-webkit-user-select:none;overscroll-behavior-x:contain;padding-block:4px 8px}
 .expr::-webkit-scrollbar{display:none}
-.expr .ln{display:inline-flex;align-items:center;margin-left:auto}
-.caret{display:inline-block;width:2px;height:1em;background:var(--eq);margin:0 -1px;animation:blink 1.06s steps(1) infinite;flex:none}
+.expr .ln{display:inline-flex;align-items:center;margin-left:auto;flex:0 0 auto;min-width:max-content}
+.caret{display:inline-block;position:relative;width:2px;height:1em;margin:0 -1px;flex:none;z-index:2;touch-action:none}
+.caret::before{content:"";position:absolute;inset:0;background:var(--eq);animation:blink 1.06s steps(1) infinite}
+.caret-handle{position:absolute;bottom:-6px;left:-13px;width:28px;height:22px;touch-action:none;cursor:grab}
+.caret-handle::after{content:"";position:absolute;bottom:0;left:8px;width:12px;height:12px;border-radius:2px 8px 8px;background:var(--eq);transform:rotate(45deg)}
+.caret-stop{display:inline-block;width:0;height:1em;flex:none;pointer-events:none}
+.ch.selected{background:var(--op);color:var(--on-op);border-radius:3px}
+.edit-menu{position:fixed;z-index:30;max-width:calc(100vw - 16px);display:flex;flex-wrap:wrap;justify-content:center;gap:2px;padding:4px;border:1px solid var(--line);border-radius:18px;background:var(--sheet);color:var(--on);box-shadow:0 4px 18px rgba(0,0,0,.2)}
+.edit-menu button{min-height:44px;min-width:44px;padding:0 9px;border:0;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:500;border-radius:12px;cursor:pointer;touch-action:manipulation}
+.edit-menu button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.edit-menu button:disabled{opacity:.42;cursor:default}
+.edit-menu button:active{background:var(--op);color:var(--on-op)}
 .done .caret{display:none}
 @keyframes blink{50%{opacity:0}}
 .frac{display:inline-flex;flex-direction:column;align-items:stretch;font-size:.6em;margin:0 .12em;line-height:1.1;vertical-align:middle}
@@ -284,7 +294,8 @@ body{display:flex;flex-direction:column}
 /* Math fields + their keypad */
 .mfield{flex:1;min-width:0;min-height:48px;display:flex;align-items:center;font-size:24px;line-height:1.25;white-space:nowrap;overflow-x:auto;scrollbar-width:none;cursor:text;outline:none;font-variant-numeric:tabular-nums;padding:4px 0}
 .mfield::-webkit-scrollbar{display:none}
-.mfield .ln{display:inline-flex;align-items:center}
+.mfield .ln{display:inline-flex;align-items:center;flex:0 0 auto;min-width:max-content}
+.mfield{touch-action:pan-y;user-select:none;-webkit-user-select:none;overscroll-behavior-x:contain;padding-bottom:8px}
 .mfield:empty::before{content:attr(data-ph);color:var(--muted);opacity:.75;font-size:16px}
 .mfield .caret{height:1.1em}
 .field.active{outline:2px solid var(--focus)}
@@ -326,6 +337,7 @@ body.fpad-open .snackbar{bottom:calc(var(--fpad-h,330px) + 12px)}
 .cv-grid{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
 .cv-out{font-size:22px;font-variant-numeric:tabular-nums;word-break:break-all;padding:6px 4px}
 
+@media (max-width:360px){.toolbar{gap:2px}.toolbar .icon-btn{width:44px;height:44px}.toolbar .spacer{min-width:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 
@@ -354,6 +366,7 @@ body.fpad-open .snackbar{bottom:calc(var(--fpad-h,330px) + 12px)}
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>
     </button>
     <span class="spacer"></span>
+    <button id="editExprBtn" class="icon-btn" type="button" aria-label="Редактировать выражение" title="Выделить, копировать, вырезать, вставить" aria-expanded="false" aria-controls="editMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.25V20h2.75L17.81 8.94l-2.75-2.75L4 17.25zM19.71 7.04a1 1 0 0 0 0-1.42l-1.33-1.33a1 1 0 0 0-1.42 0l-1.04 1.04 2.75 2.75z"/></svg></button>
     <button id="curLeft" class="icon-btn cur-btn" type="button" aria-label="Курсор влево" title="Курсор влево (←)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
     </button>
@@ -457,6 +470,7 @@ body.fpad-open .snackbar{bottom:calc(var(--fpad-h,330px) + 12px)}
 </section>
 </div>
 
+<div class="edit-menu" id="editMenu" hidden role="group" aria-label="Редактирование выражения"><button type="button" data-action="all">Выделить всё</button><button type="button" data-action="copy">Копировать</button><button type="button" data-action="cut">Вырезать</button><button type="button" data-action="paste">Вставить</button></div>
 <div class="fpad" id="fpad" hidden role="group" aria-label="Клавиатура для формулы"><div class="fpad-grid" id="fpadGrid"></div></div>
 
 <nav class="tabbar" id="tabbar" role="tablist" aria-label="Экраны">
@@ -1385,7 +1399,7 @@ function integrate(f,a,b){
 (function(){
 const $=id=>document.getElementById(id);
 const exprEl=$('expr'),resEl=$('result'),dispEl=$('display'),sciEl=$('sci'),baseEl=$('base'),appEl=$('app');
-const S={expr:'',cur:0,done:false,res:'',err:false,inv:false,ans:0,mem:null,hist:[],theme:'auto',histOpen:false,setOpen:false,moreOpen:false,
+const S={expr:'',cur:0,anchor:null,done:false,res:'',err:false,inv:false,ans:0,mem:null,hist:[],theme:'auto',histOpen:false,setOpen:false,moreOpen:false,
   set:{angle:'deg',notation:'auto',digits:4,group:true,haptics:true,frac:false},fracView:null};
 const KEY='eng-calc-v1';
 try{const d=JSON.parse(localStorage.getItem(KEY)||'{}');
@@ -1413,16 +1427,46 @@ const BIN=['+','−','×','÷','^','mod','ост','ⁿ√','P','C','⁄'];
 const CONT=new Set([...BIN,'²','³','!','%','°','⁻¹',')']);
 const DEL_TOKENS=[...FN_WORDS.filter(f=>f!=='√'&&f!=='∛').map(f=>f+'('),'ⁿ√','⁻¹','Ans','Отв','mod','ост'].sort((a,b)=>b.length-a.length);
 
+function clampCursor(s,p){return Math.max(0,Math.min(s.length,p))}
+function snapCursor(s,p){
+  p=clampCursor(s,p);
+  for(let i=0;i<s.length;){const t=DEL_TOKENS.find(t=>s.startsWith(t,i));const n=t?t.length:1;
+    if(p>i&&p<i+n)return p-i<n/2?i:i+n;i+=n}
+  return p;
+}
+function selectionRange(s,cur,anchor){
+  if(anchor==null||anchor===cur)return null;
+  let a=clampCursor(s,Math.min(cur,anchor)),b=clampCursor(s,Math.max(cur,anchor));
+  if(a===b)return null;
+  // A range may edit inside a box, but may not leave its structural markers half deleted.
+  const stack=[],boxes=[];
+  for(let i=0;i<s.length;i++){
+    const ch=s[i];
+    if(S_OPEN[ch])stack.push({a:i,b:s.length,markers:[i]});
+    else if(S_SEP.includes(ch)&&stack.length)stack[stack.length-1].markers.push(i);
+    else if(S_CLOSE.includes(ch)&&stack.length){const box=stack.pop();box.b=i+1;box.markers.push(i);boxes.push(box)}
+  }
+  boxes.push(...stack);
+  let changed=true;
+  while(changed){changed=false;
+    for(const box of boxes){if(box.markers.some(i=>a<=i&&i<b)&&(a>box.a||b<box.b)){a=Math.min(a,box.a);b=Math.max(b,box.b);changed=true}}
+    for(let i=0;i<s.length;){const t=DEL_TOKENS.find(t=>s.startsWith(t,i));const n=t?t.length:1;
+      if(i<b&&i+n>a&&(a>i||b<i+n)){a=Math.min(a,i);b=Math.max(b,i+n);changed=true}i+=n}
+  }return [a,b];
+}
+function deleteSelected(){const range=selectionRange(S.expr,S.cur,S.anchor);if(!range){S.anchor=null;return false}const [a,b]=range;S.expr=S.expr.slice(0,a)+S.expr.slice(b);S.cur=a;S.anchor=null;hideEditMenu();return true}
 const powExpr=t=>t.replace(/E([+\-−]?)(\d+)$/,(_,sg,d)=>'×10⟦'+(sg&&sg!=='+'?'−':'')+d+'⟧');
 function beginEdit(kind){
   if(!S.done)return;
   const wasErr=S.err;S.done=false;S.err=false;
   if(kind==='fresh'||(kind==='continue'&&wasErr))S.expr='';
   else if(kind==='continue')S.expr=isC(S.ans)&&!S.err?'('+S.res+')':powExpr(S.res);
-  S.cur=S.expr.length;
+  S.cur=S.expr.length;S.anchor=null;
 }
 function insert(text){
   beginEdit(CONT.has(text)?'continue':'fresh');
+  const replaced=deleteSelected();
+  if(replaced)render();
   let before=S.expr.slice(0,S.cur);const after=S.expr.slice(S.cur);
   if(BIN.includes(text)){
     if(before===''){
@@ -1446,7 +1490,7 @@ function insert(text){
 function insertValue(v){
   let s=isC(v)?'('+fmt(v)+')':powExpr(fmt(v));
   beginEdit('fresh');
-  const before=S.expr.slice(0,S.cur);
+  deleteSelected();const before=S.expr.slice(0,S.cur);
   if(s.startsWith('−')&&before!==''&&!/[(]$/.test(before))s='('+s+')';
   if(/[\d.]$/.test(before))s='×'+s;
   S.expr=before+s+S.expr.slice(S.cur);S.cur=before.length+s.length;render();
@@ -1459,7 +1503,7 @@ function smartParen(){
 }
 function insertEE(){
   if(S.done)beginEdit(S.err?'fresh':'continue');
-  const before=S.expr.slice(0,S.cur);
+  deleteSelected();const before=S.expr.slice(0,S.cur);
   if(/E[+\-−]?\d*$/.test(before))return; // already has an exponent
   const t=/\d$/.test(before)?'E':(/\.$/.test(before)?'0E':'1E');
   const pre=t==='1E'&&/[)πe²³°!%¹s]$/.test(before)?'×':'';
@@ -1467,6 +1511,7 @@ function insertEE(){
 }
 function backspace(){
   if(S.done){beginEdit('edit');render();return}
+  if(deleteSelected()){render();return}
   if(S.cur===0)return;
   const before=S.expr.slice(0,S.cur),last=before.slice(-1);
   if((S_SEP+S_CLOSE).includes(last)){S.cur--;render();return} // step back into the previous box
@@ -1477,6 +1522,7 @@ function backspace(){
 }
 function delForward(){
   if(S.done){beginEdit('edit')}
+  if(deleteSelected()){render();return}
   if(S.cur>=S.expr.length){render();return}
   const after=S.expr.slice(S.cur);
   if(S_OPEN[after[0]]){if(!removeIfEmpty(S.cur)){S.cur++;render()}return}
@@ -1496,10 +1542,10 @@ function removeIfEmpty(i){
 }
 const CLOSE_OF={'⦃':'⦄','⟦':'⟧','⟬':'⟭','⟮':'⟭','⟨':'⟩','⟪':'⟫','⦗':'⦚','⧼':'⧽','⦅':'⦆','⦇':'⦈'};
 const BOX_START=/[(⦃⦙⟦⟬⟮⁅⁆⟨⟪⁑⦗⦘⧼⦅⦇⁏,]$/;
-function clearAll(){S.expr='';S.cur=0;S.done=false;S.err=false;S.res='';render()}
+function clearAll(){S.expr='';S.cur=0;S.anchor=null;hideEditMenu();S.done=false;S.err=false;S.res='';render()}
 function negate(){
   if(S.done){if(S.err)return;beginEdit('continue')}
-  const s=S.expr,c=S.cur;let i=c;
+  S.anchor=null;hideEditMenu();const s=S.expr,c=S.cur;let i=c;
   if(/(Ans|Отв)$/.test(s.slice(0,c)))i=c-3;
   else while(i>0){const ch=s[i-1];if(/[\d.Eπe]/.test(ch))i--;else if((ch==='-'||ch==='+'||ch==='−')&&s[i-2]==='E')i--;else break}
   if(i===c){insert('−');return}
@@ -1524,7 +1570,7 @@ function equals(){
     S.hist.unshift({expr:src,result:S.res,v});if(S.hist.length>100)S.hist.length=100;
     renderHistory();
   }catch(e){S.res=e instanceof CalcError?e.message:ERR.syntax;S.err=true}
-  S.done=true;S.cur=S.expr.length;save();render();
+  S.done=true;S.cur=S.expr.length;S.anchor=null;hideEditMenu();save();render();
 }
 function currentValue(){
   if(S.done)return S.err?null:S.ans;
@@ -1542,7 +1588,7 @@ function fracMatch(s,c,target){ // index of the ⦙/⦄ that belongs to the frac
 }
 function insertPow(base){
   if(S.done)beginEdit(base===''&&!S.err?'continue':'fresh');
-  let before=S.expr.slice(0,S.cur);
+  deleteSelected();let before=S.expr.slice(0,S.cur);
   if(base===''){
     if(before===''||/[+−×÷]$/.test(before)||BOX_START.test(before)){if(before===''&&S.hist.length)base='Отв';else{snack('Сначала введите число, потом степень');return}}
   }else if(/^\d/.test(base)&&/[\d.]$/.test(before))base='×'+base;
@@ -1551,7 +1597,7 @@ function insertPow(base){
 }
 function fracKey(){
   if(S.done)beginEdit(S.err?'fresh':'continue');
-  const s=S.expr,c=S.cur;
+  deleteSelected();const s=S.expr,c=S.cur;
   // Always makes a new fraction, also inside another one. Moving between boxes is done with ‹ ›.
   if(!S.fracTip){S.fracTip=true;setTimeout(()=>snack('Перейти дальше — в знаменатель или из дроби — кнопка ›'),150)}
   const m=/(\d+\.?\d*|\.\d+|Ans|Отв|π|e|x)$/.exec(s.slice(0,c)); // a number right before becomes the numerator
@@ -1561,7 +1607,7 @@ function fracKey(){
 }
 function boxKey(open,mid,tip,tipKey){ // inserts an empty box structure, caret in its first box
   if(S.done)beginEdit('fresh');
-  const c=S.cur;let pre='';
+  deleteSelected();const c=S.cur;let pre='';
   if(/[\dπe)²³!%iΩ⟧⦄⟩⟫⦚⟭⧽⦆⦈kx]$/.test(S.expr.slice(0,c))&&open!=='⟪')pre='×';
   if(tip&&!S[tipKey]){S[tipKey]=true;setTimeout(()=>snack(tip),150)}
   S.expr=S.expr.slice(0,c)+pre+open+mid+CLOSE_OF[open]+S.expr.slice(c);S.cur=c+pre.length+1;render();
@@ -1569,13 +1615,13 @@ function boxKey(open,mid,tip,tipKey){ // inserts an empty box structure, caret i
 function rootKey(){boxKey('⟨','','Число пишется под корнем. Выйти из корня — кнопкой ›','rootTip')}
 function nrootKey(){
   if(S.done)beginEdit(S.err?'fresh':'continue');
-  const s=S.expr,c=S.cur,m=/(\d+)$/.exec(s.slice(0,c)); // a number right before becomes the degree
+  deleteSelected();const s=S.expr,c=S.cur,m=/(\d+)$/.exec(s.slice(0,c)); // a number right before becomes the degree
   if(m){const st=c-m[0].length;S.expr=s.slice(0,st)+'⟪'+m[0]+'⁑⟫'+s.slice(c);S.cur=st+m[0].length+2;render();return}
   boxKey('⟪','⁑','Маленькое поле — степень корня, потом › и число под корнем','nrootTip');
 }
 function cmbKey(open){ // Cₙᵏ, Aₙᵏ, Pₙ as in a notebook: n below, k above
   if(S.done)beginEdit(S.err?'fresh':'continue');
-  const s=S.expr,c=S.cur,mid=open==='⦇'?'':'⁏',m=/(\d+)$/.exec(s.slice(0,c)); // a number right before becomes n
+  deleteSelected();const s=S.expr,c=S.cur,mid=open==='⦇'?'':'⁏',m=/(\d+)$/.exec(s.slice(0,c)); // a number right before becomes n
   if(!S.cmbTip){S.cmbTip=true;setTimeout(()=>snack(open==='⦇'?'Внизу — n':m?'Вверху — k':'Внизу n, потом › и вверху k'),150)}
   if(m){const st=c-m[0].length;S.expr=s.slice(0,st)+open+m[0]+mid+CLOSE_OF[open]+s.slice(c);S.cur=st+m[0].length+1+(mid?1:0);render();return}
   boxKey(open,mid);
@@ -1583,7 +1629,7 @@ function cmbKey(open){ // Cₙᵏ, Aₙᵏ, Pₙ as in a notebook: n below, k ab
 function logKey(){boxKey('⦗','⦘','Сначала основание внизу, потом › и число','logTip')}
 function bigKey(op){ // Σ / ∏ with «от» below and «до» above
   if(S.done)beginEdit('fresh');
-  const c=S.cur,o=op==='Σ'?'⟬':'⟮';
+  deleteSelected();const c=S.cur,o=op==='Σ'?'⟬':'⟮';
   if(!S.bigTip){S.bigTip=true;setTimeout(()=>snack('Снизу «от», сверху «до», справа выражение с k. Переход — кнопкой ›'),150)}
   S.expr=S.expr.slice(0,c)+o+'⁅⁆k⟭'+S.expr.slice(c);S.cur=c+1;render();
 }
@@ -1594,8 +1640,12 @@ function toggleFrac(){
   if(want&&!fracStr(S.ans)){snack(Number.isInteger(S.ans)?'Это целое число':'Это число нельзя записать простой дробью');return}
   S.fracView=want;render();
 }
-function moveCursor(dir){
+function moveCursor(dir,extend=false){
   if(S.done){beginEdit('edit')}
+  const range=selectionRange(S.expr,S.cur,S.anchor);
+  if(!extend&&range){S.cur=range[dir<0?0:1];S.anchor=null;render();return}
+  if(extend&&S.anchor==null)S.anchor=S.cur;
+  if(!extend)S.anchor=null;
   const s=S.expr;let c=S.cur;
   if(dir<0&&c>0){const t=DEL_TOKENS.find(t=>s.slice(0,c).endsWith(t));c-=t?t.length:1}
   else if(dir>0&&c<s.length){const t=DEL_TOKENS.find(t=>s.slice(c).startsWith(t));c+=t?t.length:1}
@@ -1769,10 +1819,11 @@ const ANGLE_BADGE={deg:'ГРАДУСЫ',rad:'РАДИАНЫ',grad:'ГРАДЫ'};
 const NOT_BADGE={fix:'ФИКС',sci:'НАУЧ',eng:'ИНЖ'};
 const esc=c=>c==='<'?'&lt;':c==='>'?'&gt;':c==='&'?'&amp;':c;
 // Expression → HTML with stacked fractions; caret<0 means no caret.
-function renderExpr(s,caret){
-  let h='';const st=[];const CAR='<span class="caret"></span>';
+function renderExpr(s,caret,anchor=null,track=false){
+  let h='';const st=[],range=selectionRange(s,caret,anchor);const CAR='<span class="caret"><span class="caret-handle" aria-hidden="true"></span></span>';
+  const stop=i=>track?`<span class="caret-stop" data-stop="${i}" aria-hidden="true"></span>`:'';
   for(let i=0;i<s.length;i++){
-    if(i===caret)h+=CAR;
+    h+=stop(i);if(i===caret)h+=CAR;
     const ch=s[i];
     if(ch==='⦃'){h+=`<span class="frac"><span class="num" data-pos="${i+1}">`;st.push('</span></span>')}
     else if(ch==='⦙'){h+=`</span><span class="den" data-pos="${i+1}">`}
@@ -1788,9 +1839,9 @@ function renderExpr(s,caret){
     else if(ch==='⟦'){h+=`<span class="sup" data-pos="${i+1}">`;st.push('</span>')}
     else if(ch==='⧼'||ch==='⦅'||ch==='⦇'){h+=`<span class="cmb"><span class="csym">${ch==='⧼'?'C':ch==='⦅'?'A':'P'}</span><span class="cst"><span class="clo" data-pos="${i+1}">`;st.push('</span></span></span>')}
     else if(ch==='⁏'){h+=`</span><span class="cup" data-pos="${i+1}">`}
-    else h+=`<span class="ch" data-i="${i}">${esc(ch)}</span>`;
+    else h+=`<span class="ch${range&&range[0]<=i&&i<range[1]?' selected':''}" data-i="${i}">${esc(ch)}</span>`;
   }
-  if(caret===s.length)h+=CAR;
+  h+=stop(s.length);if(caret===s.length)h+=CAR;
   while(st.length)h+=st.pop();
   return h;
 }
@@ -1799,8 +1850,8 @@ const fracHTML=t=>{const m=/^(−?)(\d+)⁄(\d+)$/.exec(t);return m?m[1]+`<span 
 const measureText=s=>s.replace(/⦃([^⦃⦄]*)⦙?([^⦃⦄]*)⦄?/g,(m,a,b)=>'0'.repeat(Math.ceil(Math.max(a.length,b.length,1)*0.6)+1)).replace(/[⟬⟮]/g,'Σ0').replace(/[⟨⟪]/g,'√').replace(/⦗/g,'log').replace(/[⧼⦅⦇]/g,'C').replace(/[⁅⁆⟭⟦⟧⟩⟫⁑⦘⦚⧽⦆⦈⁏]/g,'');
 let lastShown='';
 function render(){
-  if(S.fieldMode){drawField(S.fieldMode.el,S.expr,S.cur,true);return}
-  exprEl.innerHTML='<span class="ln">'+renderExpr(S.expr,S.done?-1:S.cur)+'</span>';
+  if(S.fieldMode){drawField(S.fieldMode.el,S.expr,S.cur,true,S.anchor);return}
+  exprEl.innerHTML='<span class="ln">'+renderExpr(S.expr,S.done?-1:S.cur,S.anchor,true)+'</span>';
   exprEl.setAttribute('aria-label','Выражение: '+(plainExpr(S.expr)||'пусто'));
   dispEl.classList.toggle('done',S.done);
   const pv=S.done?(S.err?S.res:out(S.ans,S.fracView??S.set.frac)):preview();
@@ -1818,31 +1869,82 @@ function render(){
     exprEl.style.fontSize=fitSize(measureText(S.expr),small,14,w)+'px';
     resEl.style.fontSize=fitSize(pv,big,20,w)+'px';
   }else{
-    exprEl.style.fontSize=fitSize(measureText(S.expr),big,20,w)+'px';
+    exprEl.style.fontSize=fitSize(measureText(S.expr),big,26,w)+'px';
     resEl.style.fontSize=fitSize(pv,small,14,w)+'px';
   }
-  const car=exprEl.querySelector('.caret');if(car&&!S.done)car.scrollIntoView({block:'nearest',inline:'nearest'});else exprEl.scrollLeft=exprEl.scrollWidth;
+  if(!S.done)revealCaret(exprEl);else exprEl.scrollLeft=exprEl.scrollWidth;updateEditMenu();
 }
 
-/* caret editing in the middle */
-exprEl.addEventListener('click',e=>{
-  const ch=e.target.closest('.ch'),slot=e.target.closest('.num,.den,.sup,.blo,.bup,.bbody,.rbody,.ridx,.lsub,.larg,.clo,.cup');
-  let pos=S.expr.length;
-  if(ch){const i=+ch.dataset.i,r=ch.getBoundingClientRect();pos=e.clientX>r.left+r.width/2?i+1:i}
-  else if(slot)pos=+slot.dataset.pos;
-  if(S.done){S.done=false;S.err=false}
-  S.cur=Math.max(0,Math.min(S.expr.length,pos));render();
+/* Shared caret/selection editing for the calculator and every mathematical field. */
+let menuTarget=null,clipboardCache=null,pasteRequest=0,pendingPaste=null;
+const editMenu=$('editMenu');
+function revealCaret(el){const c=el.querySelector('.caret');if(!c)return;const r=c.getBoundingClientRect(),q=el.getBoundingClientRect();if(r.right>q.right-8)el.scrollLeft+=r.right-q.right+16;else if(r.left<q.left+8)el.scrollLeft-=q.left-r.left+16}
+function targetEl(t){return t===S?exprEl:t.el}
+function hideEditMenu(){menuTarget=null;editMenu.hidden=true;$('editExprBtn').setAttribute('aria-expanded','false')}
+function updateEditMenu(){if(!menuTarget||editMenu.hidden)return;const range=selectionRange(menuTarget.expr,menuTarget.cur,menuTarget.anchor);editMenu.querySelector('[data-action="cut"]').disabled=!range;editMenu.querySelector('[data-action="copy"]').disabled=!menuTarget.expr;editMenu.querySelector('[data-action="all"]').disabled=!menuTarget.expr}
+function showEditMenu(t){menuTarget=t;editMenu.hidden=false;$('editExprBtn').setAttribute('aria-expanded',String(t===S));updateEditMenu();const r=targetEl(t).getBoundingClientRect(),w=editMenu.offsetWidth,h=editMenu.offsetHeight;editMenu.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+(r.width-w)/2))+'px';editMenu.style.top=Math.max(8,r.top-h-8>8?r.top-h-8:Math.min(r.bottom+8,innerHeight-h-8))+'px'}
+function nearestCaret(t,x,y){const el=targetEl(t);let best=t.cur,score=Infinity;
+  for(const stop of el.querySelectorAll('[data-stop]')){const r=stop.getBoundingClientRect();const dy=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0,d=(x-r.left)**2+4*dy**2;if(d<score){score=d;best=+stop.dataset.stop}}
+  return snapCursor(t.expr,best);
+}
+function setEditorCursor(t,pos,anchor=null){if(t===S&&S.done){S.done=false;S.err=false}t.cur=snapCursor(t.expr,pos);t.anchor=anchor;
+  if(t===S){render();try{exprEl.focus({preventScroll:true})}catch(_){}}
+  else if(PAD.f!==t)openPad(t);else{drawField(t.el,t.expr,t.cur,true,t.anchor);updateEditMenu()}
+}
+function wordAt(s,pos){if(!s)return null;let i=Math.min(pos,s.length-1),a=i,b=i+1;
+  if(/^[0-9.]$/.test(s[i])){while(a>0&&/[0-9.]/.test(s[a-1]))a--;while(b<s.length&&/[0-9.]/.test(s[b]))b++}
+  else{while(a>0&&/[a-zа-яё]/i.test(s[a-1])&&/[a-zа-яё]/i.test(s[a]))a--;while(b<s.length&&/[a-zа-яё]/i.test(s[b])&&/[a-zа-яё]/i.test(s[b-1]))b++}
+  return selectionRange(s,b,a);
+}
+function bindExpressionEditor(el,t){let drag=null,timer=null,edge=null;
+  const clear=()=>{clearTimeout(timer);clearInterval(edge);edge=null;drag=null};
+  const moveAt=()=>{if(!drag)return;const pos=nearestCaret(t,drag.x,drag.y);if(drag.mode==='select'){if(pos!==t.cur||t.anchor!==drag.anchor)setEditorCursor(t,pos,drag.anchor)}else if(pos!==t.cur||t.anchor!=null)setEditorCursor(t,pos)};
+  const edgeScroll=()=>{if(!drag||!['caret','select'].includes(drag.mode))return;const r=el.getBoundingClientRect();const dx=drag.x<r.left+16?-14:drag.x>r.right-16?14:0;if(dx){el.scrollLeft+=dx;moveAt()}};
+  el.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;hideEditMenu();drag={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,left:el.scrollLeft,anchor:nearestCaret(t,e.clientX,e.clientY),mode:e.target.closest('.caret')?'caret':'tap',touch:e.pointerType==='touch'};
+    try{el.setPointerCapture(e.pointerId)}catch(_){}
+    if(drag.mode==='tap'&&drag.touch)timer=setTimeout(()=>{if(!drag||drag.mode!=='tap')return;const range=wordAt(t.expr,drag.anchor);if(range){drag.mode='select';drag.anchor=range[0];setEditorCursor(t,range[1],range[0])}else{drag.mode='caret';setEditorCursor(t,drag.anchor)}showEditMenu(t);buzz(12)},420);
+    else if(drag.mode==='caret')e.preventDefault();
+  });
+  el.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;drag.x=e.clientX;drag.y=e.clientY;
+    if(drag.mode==='tap'&&Math.hypot(drag.x-drag.x0,drag.y-drag.y0)>6){clearTimeout(timer);drag.mode=drag.touch?(el.scrollWidth>el.clientWidth?'pan':'caret'):'select'}
+    if(drag.mode==='pan'){el.scrollLeft=drag.left+drag.x0-drag.x;return}
+    if(drag.mode==='caret'||drag.mode==='select'){moveAt();if(!edge)edge=setInterval(edgeScroll,32);e.preventDefault()}
+  });
+  el.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;clear();if(d.mode==='tap')setEditorCursor(t,nearestCaret(t,e.clientX,e.clientY));else if(d.mode==='select')showEditMenu(t);e.stopPropagation()});
+  el.addEventListener('pointercancel',clear);
+  el.addEventListener('click',e=>{e.stopPropagation();if(e.detail===0)setEditorCursor(t,t.cur)});
+  el.addEventListener('dblclick',e=>{const r=wordAt(t.expr,nearestCaret(t,e.clientX,e.clientY));if(r){setEditorCursor(t,r[1],r[0]);showEditMenu(t)}});
+  el.addEventListener('contextmenu',e=>{e.preventDefault();if(!menuTarget){const r=wordAt(t.expr,nearestCaret(t,e.clientX,e.clientY));if(r)setEditorCursor(t,r[1],r[0]);else setEditorCursor(t,t.cur);showEditMenu(t)}});
+}
+function editTarget(t,fn){if(t===S)fn();else edit(t,fn)}
+function selectedText(t,whole=false){const range=selectionRange(t.expr,t.cur,t.anchor);if(range)return t.expr.slice(...range);return whole?t.expr:''}
+function clipboardPlain(t){return plainExpr(t).replace(/−/g,'-')}
+function copyExpression(t,cut=false){const raw=selectedText(t,!cut);if(!raw)return;const text=clipboardPlain(raw);clipboardCache={text,raw};
+  const state=[t.expr,t.cur,t.anchor];const copied=()=>{const unchanged=t.expr===state[0]&&t.cur===state[1]&&t.anchor===state[2];if(cut&&unchanged)editTarget(t,()=>{if(deleteSelected())render()});hideEditMenu();snack(cut&&unchanged?'Вырезано':'Выражение скопировано')};
+  const failed=()=>snack('Не удалось скопировать. Используйте Ctrl+C');
+  if(window.AndroidBridge&&AndroidBridge.copy){try{AndroidBridge.copy(text);copied()}catch(_){failed()}return}
+  try{navigator.clipboard.writeText(text).then(copied,failed)}catch(_){failed()}
+}
+function cleanPaste(text){text=String(text||'').slice(0,4096);if(clipboardCache&&text===clipboardCache.text)return clipboardCache.raw;
+  return text.replace(/\*\*/g,'^').replace(/\*/g,'×').replace(/\//g,'÷').replace(/[−–—-]/g,'−').replace(/\bpi\b/gi,'π').replace(/sqrt/gi,'√').replace(/\s+/g,'').replace(/[⦃⦄⦙⟦⟧⟬⟮⟭⁅⁆⟨⟩⟪⟫⁑⦗⦘⦚⧼⧽⦅⦆⦇⦈⁏]/g,'');
+}
+function pasteExpression(t,text){const value=cleanPaste(text);if(!value){snack('В буфере обмена нет текста');return}editTarget(t,()=>{beginEdit('fresh');deleteSelected();S.expr=S.expr.slice(0,S.cur)+value+S.expr.slice(S.cur);S.cur+=value.length;S.anchor=null;render()});hideEditMenu()}
+function requestPaste(t){const id=++pasteRequest;pendingPaste={id,t,expr:t.expr,cur:t.cur,anchor:t.anchor};
+  if(window.AndroidBridge&&AndroidBridge.pasteText){try{AndroidBridge.pasteText(id);return}catch(_){}}
+  try{navigator.clipboard.readText().then(text=>window.onPasteText(id,text),()=>{pendingPaste=null;snack('Используйте Ctrl+V для вставки')})}catch(_){pendingPaste=null;snack('Используйте Ctrl+V для вставки')}
+}
+window.onPasteText=(id,text)=>{if(!pendingPaste||pendingPaste.id!==id)return;const p=pendingPaste;pendingPaste=null;if(p.t.expr===p.expr&&p.t.cur===p.cur&&p.t.anchor===p.anchor&&(p.t===S?S.tab===0:PAD.f===p.t))pasteExpression(p.t,text)};
+bindExpressionEditor(exprEl,S);
+$('editExprBtn').addEventListener('click',()=>{if(menuTarget===S){hideEditMenu();return}setEditorCursor(S,S.cur,S.anchor);showEditMenu(S)});
+editMenu.addEventListener('pointerdown',e=>e.preventDefault());
+editMenu.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button[data-action]'),t=menuTarget;if(!b||!t)return;
+  if(b.dataset.action==='all'){setEditorCursor(t,t.expr.length,0);showEditMenu(t)}else if(b.dataset.action==='paste')requestPaste(t);else copyExpression(t,b.dataset.action==='cut')
 });
-document.addEventListener('paste',e=>{
-  if(S.histOpen||S.setOpen||S.moreOpen||S.tab)return;
-  if(e.target.closest&&e.target.closest('input,textarea'))return;
-  e.preventDefault();
-  let t=(e.clipboardData&&e.clipboardData.getData('text'))||'';
-  t=t.replace(/\*/g,'×').replace(/\//g,'÷').replace(/-/g,'−').replace(/pi/gi,'π').replace(/sqrt/gi,'√').replace(/\s+/g,'');
-  if(!t)return;
-  if(S.done){S.done=false;S.err=false;S.expr='';S.cur=0}
-  S.expr=S.expr.slice(0,S.cur)+t+S.expr.slice(S.cur);S.cur+=t.length;render();
-});
+document.addEventListener('pointerdown',e=>{if(menuTarget&&!e.target.closest('#editMenu,#editExprBtn')&&!targetEl(menuTarget).contains(e.target))hideEditMenu()},true);
+function activeExpression(){if(S.histOpen||S.setOpen||S.moreOpen)return null;return S.tab?PAD.f:S}
+document.addEventListener('paste',e=>{if(e.target.closest?.('input,textarea'))return;const t=activeExpression();if(!t)return;e.preventDefault();pasteExpression(t,e.clipboardData?.getData('text/plain')||'')});
+for(const type of ['copy','cut'])document.addEventListener(type,e=>{if(e.target.closest?.('input,textarea'))return;const t=activeExpression();if(!t||(!targetEl(t).contains(document.activeElement)&&menuTarget!==t))return;const raw=selectedText(t,type==='copy');if(!raw||!e.clipboardData)return;const text=clipboardPlain(raw);clipboardCache={text,raw};e.clipboardData.setData('text/plain',text);e.preventDefault();if(type==='cut')editTarget(t,()=>{if(deleteSelected())render()});hideEditMenu()});
+function editorShortcuts(e,t){const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&!e.altKey&&k==='a'){e.preventDefault();e.stopPropagation();setEditorCursor(t,t.expr.length,0);return true}return false}
 
 /* copy result */
 function copyResult(){
@@ -1892,7 +1994,7 @@ function renderHistory(){
     b.type='button';b.className='hist-item';b.setAttribute('aria-label',`${plainExpr(h.expr)} равно ${shown}. Вставить выражение`);
     const e=document.createElement('span');e.className='hist-expr';e.innerHTML=renderExpr(h.expr,-1);
     const r=document.createElement('span');r.className='hist-res';const rf=fracHTML(shown);if(rf)r.innerHTML='= '+rf;else r.textContent='= '+shown;
-    b.append(e,r);b.addEventListener('click',()=>{S.expr=h.expr;S.cur=h.expr.length;S.done=false;S.err=false;setHist(false);render()});
+    b.append(e,r);b.addEventListener('click',()=>{S.expr=h.expr;S.cur=h.expr.length;S.anchor=null;S.done=false;S.err=false;setHist(false);render()});
     li.appendChild(b);histList.appendChild(li);
   });
 }
@@ -1945,6 +2047,7 @@ document.addEventListener('touchmove',e=>{if(tx===null)return;const t=e.touches[
 document.addEventListener('click',e=>{if(Date.now()<noClickUntil){e.stopPropagation();e.preventDefault()}},true); // a swipe that ends on a key is not a tap
 document.addEventListener('touchend',e=>{
   if(tx===null)return;const t=e.changedTouches[0];const dx=t.clientX-tx,dy=t.clientY-ty;tx=null;
+  if(tStart?.closest?.('#expr,.mfield,#editMenu'))return;
   const inApp=tStart&&tStart.closest&&tStart.closest('#app');
   if(Math.abs(dy)>70&&Math.abs(dx)<Math.abs(dy)*0.5){ // vertical: history pulls down from the top
     if(S.histOpen&&dy<0)setHist(false);
@@ -1966,6 +2069,7 @@ function applyTheme(){
 
 /* Android back button: close the open drawer; returns true if something was closed */
 window.calcBack=function(){
+  if(menuTarget){hideEditMenu();return true}
   if(S.histOpen){setHist(false);return true}
   if(S.setOpen){setSettings(false);return true}
   if(S.moreOpen){setMore(false);return true}
@@ -1979,8 +2083,9 @@ function flash(k){const o=keyEls[k];if(!o)return;o.el.classList.add('pressed');s
 function viaKey(k){const o=keyEls[k];if(o){press(o.d);flash(k)}else{const d=MORE.find(x=>x.k===k);if(d)press(d)}}
 const KMAP={'+':'+','-':'−','*':'×','x':'×','/':'÷',':':'÷','^':'xʸ','%':'%','!':'n!','.':'.','p':'π','e':'e','l':'ln','g':'log','r':'√','a':'Ans','m':'mod','i':'i','I':'inv','f':'frac','\\':'frac','F':'SD','=':'=','Enter':'=','Escape':'AC'};
 document.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.target.closest&&e.target.closest('input,select,textarea'))return;
+  if(!S.tab&&!S.histOpen&&!S.setOpen&&!S.moreOpen&&editorShortcuts(e,S))return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(S.tab){if(e.key==='Escape'&&!S.histOpen&&!S.setOpen&&!S.moreOpen)setTab(0);return}
   if(S.histOpen||S.setOpen||S.moreOpen){if(e.key==='Escape'){e.preventDefault();window.calcBack()}return}
   const tgt=e.target;
@@ -2003,8 +2108,8 @@ document.addEventListener('keydown',e=>{
   else if(k==='d'){const o=['deg','rad','grad'];S.set.angle=o[(o.indexOf(S.set.angle)+1)%3];save();render();snack('Углы: '+ANGLE_BADGE[S.set.angle])}
   else if((k==='ArrowLeft'||k==='ArrowRight'||k==='Home'||k==='End')&&!tgt.closest?.('button')){
     if(S.done&&(k==='Home'||k==='End'))return;
-    if(k==='ArrowLeft'||k==='ArrowRight'){moveCursor(k==='ArrowLeft'?-1:1);e.preventDefault();return}
-    S.cur=k==='Home'?0:S.expr.length;render();
+    if(k==='ArrowLeft'||k==='ArrowRight'){moveCursor(k==='ArrowLeft'?-1:1,e.shiftKey);e.preventDefault();return}
+    if(e.shiftKey&&S.anchor==null)S.anchor=S.cur;else if(!e.shiftKey)S.anchor=null;S.cur=k==='Home'?0:S.expr.length;render();
   }
   else if(KMAP[k]){viaKey(KMAP[k])}
   else return;
@@ -2020,7 +2125,7 @@ S.tab=0;
 const SCREENS=['app','graphScreen','solveScreen'];
 function setTab(i){
   if(i===S.tab)return;
-  closePad();
+  hideEditMenu();closePad();
   S.tab=i;
   SCREENS.forEach((id,k)=>{const el=$(id);el.hidden=k!==i;if(k===i){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}});
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',String(+t.dataset.tab===i)));
@@ -2044,30 +2149,25 @@ const CHIPS=[['x','x'],['x²','^2'],['^','^'],['√','√('],['π','π'],['e','e
 
 /* ================= math fields with their own keypad ================= */
 const PAD={f:null};
-function drawField(el,expr,cur,active){
-  el.innerHTML=expr===''&&!active?'':'<span class="ln">'+renderExpr(expr,active?cur:-1)+'</span>';
+function drawField(el,expr,cur,active,anchor=el._mf?.anchor??null){
+  el.innerHTML=expr===''&&!active?'':'<span class="ln">'+renderExpr(expr,active?cur:-1,active?anchor:null,true)+'</span>';
   el.setAttribute('aria-label',(el.dataset.label||'Формула')+': '+(plainExpr(expr)||'пусто'));
-  if(active){const c=el.querySelector('.caret');if(c){const r=c.getBoundingClientRect(),q=el.getBoundingClientRect();if(r.right>q.right-8)el.scrollLeft+=r.right-q.right+24;else if(r.left<q.left+8)el.scrollLeft-=q.left-r.left+24}}
+  if(active)revealCaret(el);
 }
 function makeField(el,expr,onChange,onEnter){
-  const f={el,expr:expr||'',cur:(expr||'').length,onChange,onEnter};el._mf=f;el.dataset.label=el.getAttribute('aria-label')||'Формула';
+  const f={el,expr:expr||'',cur:(expr||'').length,anchor:null,onChange,onEnter};el._mf=f;el.dataset.label=el.getAttribute('aria-label')||'Формула';
   drawField(el,f.expr,f.cur,false);
-  el.addEventListener('click',e=>{
-    e.stopPropagation(); // the redraw below detaches e.target, so the outside-click check must not see this tap
-    const ch=e.target.closest('.ch'),slot=e.target.closest('.num,.den,.sup,.blo,.bup,.bbody,.rbody,.ridx,.lsub,.larg,.clo,.cup');
-    let pos=f.expr.length;
-    if(ch){const i=+ch.dataset.i,r=ch.getBoundingClientRect();pos=e.clientX>r.left+r.width/2?i+1:i}else if(slot)pos=+slot.dataset.pos;
-    if(PAD.f!==f)pos=f.expr.length; // first tap: caret at the end
-    f.cur=Math.max(0,Math.min(f.expr.length,pos));openPad(f);
-  });
+  bindExpressionEditor(el,f);
   el.addEventListener('keydown',e=>{
+    if(editorShortcuts(e,f))return;
     if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
     if(k==='Enter'){e.preventDefault();if(f.onEnter)f.onEnter();else closePad();return}
     if(k==='Escape'){closePad();e.stopPropagation();return}
     if(PAD.f!==f)openPad(f);
     const map={'*':'×','/':'÷','-':'−',':':'÷'};
     if(k==='Backspace')edit(f,backspace);else if(k==='Delete')edit(f,delForward);
-    else if(k==='ArrowLeft')edit(f,()=>moveCursor(-1));else if(k==='ArrowRight')edit(f,()=>moveCursor(1));
+    else if(k==='ArrowLeft')edit(f,()=>moveCursor(-1,e.shiftKey));else if(k==='ArrowRight')edit(f,()=>moveCursor(1,e.shiftKey));
+    else if(k==='Home'||k==='End'){setEditorCursor(f,k==='Home'?0:f.expr.length,e.shiftKey?(f.anchor??f.cur):null)}
     else if(k==='^')edit(f,()=>insertPow(''));
     else if(k.length===1&&/[0-9a-zа-яё.,()+*\/\-:=!%πe²³√]/i.test(k))edit(f,()=>insert(map[k]||k));
     else return;
@@ -2076,9 +2176,9 @@ function makeField(el,expr,onChange,onEnter){
   return f;
 }
 function edit(f,fn){
-  const sv=[S.expr,S.cur,S.done,S.err,S.fracView];
-  S.expr=f.expr;S.cur=f.cur;S.done=false;S.err=false;S.fieldMode=f;
-  try{fn()}finally{f.expr=S.expr;f.cur=S.cur;S.fieldMode=null;[S.expr,S.cur,S.done,S.err,S.fracView]=sv}
+  const sv=[S.expr,S.cur,S.anchor,S.done,S.err,S.fracView];
+  S.expr=f.expr;S.cur=f.cur;S.anchor=f.anchor;S.done=false;S.err=false;S.fieldMode=f;
+  try{fn()}finally{f.expr=S.expr;f.cur=S.cur;f.anchor=S.anchor;S.fieldMode=null;[S.expr,S.cur,S.anchor,S.done,S.err,S.fracView]=sv}
   drawField(f.el,f.expr,f.cur,PAD.f===f);
   if(f.onChange)f.onChange(f.expr);
 }
@@ -2103,7 +2203,7 @@ const FKEYS=[
     if(k==='done')b.addEventListener('click',()=>{const f=PAD.f;closePad();if(f&&f.onEnter)f.onEnter()});
     else if(k==='⌫'){
       let t=null,long=false;
-      b.addEventListener('pointerdown',()=>{long=false;clearTimeout(t);t=setTimeout(()=>{long=true;if(PAD.f){PAD.f.expr='';PAD.f.cur=0;edit(PAD.f,()=>{});buzz(20)}},450)});
+      b.addEventListener('pointerdown',()=>{long=false;clearTimeout(t);t=setTimeout(()=>{long=true;if(PAD.f){PAD.f.expr='';PAD.f.cur=0;PAD.f.anchor=null;edit(PAD.f,()=>{});buzz(20)}},450)});
       ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(t)));
       b.addEventListener('click',()=>{if(long){long=false;return}if(PAD.f)edit(PAD.f,backspace)});
     }
@@ -2120,7 +2220,7 @@ function openPad(f){
   setTimeout(()=>{f.el.closest('.field')?.scrollIntoView({block:'nearest',behavior:'smooth'});gDraw()},30);
 }
 function closePad(){
-  const f=PAD.f;if(!f)return;PAD.f=null;
+  const f=PAD.f;if(!f)return;hideEditMenu();f.anchor=null;PAD.f=null;
   $('fpad').hidden=true;document.body.classList.remove('fpad-open');
   f.el.closest('.field')?.classList.remove('active');drawField(f.el,f.expr,f.cur,false);
   setTimeout(gDraw,30);
@@ -2616,7 +2716,7 @@ function matOps(op,A){
   else if(res.length===1&&res[0].length===1)items.push(row([ansBtn('=',res[0][0])]));
   const b=document.createElement('button');b.type='button';b.className='btn tonal';b.textContent='Сделать результат матрицей A';
   b.addEventListener('click',()=>{matR=res.length;matC=res[0].length;buildMat.r=0;matFields=[];buildMat();
-    matFields.forEach((f,i)=>{f.expr=fmt(res[Math.floor(i/matC)][i%matC]);f.cur=f.expr.length;drawField(f.el,f.expr,f.cur,false)});
+    matFields.forEach((f,i)=>{f.expr=fmt(res[Math.floor(i/matC)][i%matC]);f.cur=f.expr.length;f.anchor=null;drawField(f.el,f.expr,f.cur,false)});
     $('solveOut').hidden=true;$('solveScreen').scrollTo({top:0,behavior:'smooth'});snack('Результат теперь в матрице A')});
   items.push(row([b]));
   showOut(items);
@@ -2726,12 +2826,12 @@ window.onPhotoText=function(text,err){
     setTab(2);
     segSolve.querySelector('[data-v="eq"]').click();
     let t=eqLine.replace(/=+$/,'');if(!t.includes('='))t+='=0';
-    eqField.expr=t;eqField.cur=t.length;drawField(eqField.el,t,t.length,false);
+    eqField.expr=t;eqField.cur=t.length;eqField.anchor=null;drawField(eqField.el,t,t.length,false);
     note.hidden=false;note.innerHTML='<div class="muted">Распознал уравнение. Если что-то не так, исправьте его и нажмите «Решить».</div>';
     solve();return;
   }
   const t=lines[0].replace(/=+$/,'');
-  setTab(0);S.expr=t;S.cur=t.length;S.done=false;S.err=false;equals();
+  setTab(0);S.expr=t;S.cur=t.length;S.anchor=null;S.done=false;S.err=false;equals();
   snack('Распознал: '+plainExpr(t));
 };
 
